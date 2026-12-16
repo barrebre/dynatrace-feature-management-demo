@@ -1,0 +1,62 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #fbfaff;
+  background: #111128;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, #41316e 0%, transparent 64%),
+    radial-gradient(circle at 15% 90%, #183750 0%, transparent 42%),
+    #111128;
+}
+
+.stage { max-width: 72rem; margin: auto; padding: 3rem clamp(1rem, 5vw, 4rem); }
+.masthead { text-align: center; }
+.mark { width: 4.5rem; height: 4.5rem; color: #77f6bc; }
+.eyebrow { color: #d4c9f1; font-size: 0.8rem; font-weight: 650; letter-spacing: 0.16em; text-transform: uppercase; }
+h1 { margin: 0; font-size: clamp(3rem, 9vw, 7rem); line-height: 1; letter-spacing: -0.075em; }
+
+.wall, .demo-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.wall { margin-top: clamp(2rem, 6vw, 4rem); }
+
+.card {
+  --accent: #77f6bc;
+  display: grid;
+  align-content: center;
+  min-height: 8rem;
+  padding: 1.2rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+  border: 1px solid #675c80;
+  border-top: 0.3rem solid var(--accent);
+  border-radius: 1rem;
+  background: #201a36;
+}
+
+.card h2 { margin: 0; color: var(--accent); font-size: clamp(2rem, 5vw, 3.5rem); }
+.card p { margin: 0.4rem 0 0; color: #e5dafb; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .animated { animation: float var(--cycle) ease-in-out infinite; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.4rem); }
+  }
+}
+
+.demo { margin-top: 3rem; padding: 1rem; border: 1px dashed #9d90b3; border-radius: 1rem; }
+.demo h2 { margin: 0; font-size: 1.25rem; }
+.demo p { color: #ded5ee; }
+.demo fieldset { min-width: 0; margin: 0; border: 1px solid #675c80; border-radius: 0.5rem; }
+.demo legend { font-weight: 700; }
+.demo label { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 2.4rem; }
+.demo select, .demo input[type="text"] { box-sizing: border-box; width: 8rem; max-width: 55%; padding: 0.25rem; font: inherit; }
