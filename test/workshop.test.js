@@ -24,8 +24,11 @@ test('each finished widget connects its own Dynatrace provider and reads only it
     assert.ok(typeof name === 'string' && name.trim() && name !== 'Your name', `${file}: set your name`);
     assert.match(flagPrefix, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${file}: set flagPrefix to lowercase letters, numbers, and dashes`);
     assert.notEqual(flagPrefix, 'your-prefix', `${file}: set flagPrefix to match your Dynatrace flags`);
-    const client = await connect('dt01.web_test');
-    assert.ok(OpenFeature.getProvider(flagPrefix) instanceof DynatraceProvider, `${file}: add the Dynatrace import and setProviderAndWait line`);
+    const options = { pollInterval: 5000, apiOrigin: 'https://ofrep.example.test' };
+    const client = await connect('dt01.web_test', options);
+    const provider = OpenFeature.getProvider(flagPrefix);
+    assert.ok(provider instanceof DynatraceProvider, `${file}: add the Dynatrace import and setProviderAndWait line`);
+    assert.equal(provider.options, options, `${file}: pass options to new DynatraceProvider(sdkKey, options)`);
     assert.equal(readCard(readFlags(client)), null, file);
     widgets.push({ file, flagPrefix, client, readFlags });
   }
