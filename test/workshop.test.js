@@ -8,43 +8,56 @@ import { createDemo, defaultFlags } from '../src/demo.js';
 import { nextBuildUrl } from '../src/build-refresh.js';
 
 const directory = new URL('../participants/', import.meta.url);
-const files = (await readdir(directory)).filter((file) => file.endsWith('.js')).sort();
+const files = (await readdir(directory)).filter((file) => file.endsWith('.js') && file !== 'example.js').sort();
 const participants = await Promise.all(files.map(async (file) => ({
   id: file.slice(0, -3),
   ...await import(new URL(file, directory)),
 })));
 
-test('participant modules evaluate their own typed flags and change without registering a new provider', async (t) => {
-  assert.ok(participants.length >= 3, 'the workshop ships with at least three participants');
-  const demo = createDemo(participants.map(({ id }) => id));
-  const client = OpenFeature.getClient('test-demo');
-  await OpenFeature.setProviderAndWait('test-demo', demo.provider);
+test('each completed widget registers its own domain and evaluates its own flags', async (t) => {
+  assert.ok(participants.some(({ id }) => id === 'kodai'), 'the finished Kodai reference ships with the workshop');
   t.after(() => OpenFeature.close());
 
+  const widgets = [];
   for (const participant of participants) {
-    assert.match(participant.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-    assert.ok(typeof participant.name === 'string' && participant.name.trim());
-    assert.equal(readCard(participant.evaluate(client)), null, participant.id);
+    const { id, name, setup } = participant;
+    assert.match(id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.ok(typeof name === 'string' && name.trim() && name !== 'Your name', `${id}: set your display name`);
+    assert.equal(typeof setup, 'function', `${id}: export a setup function`);
+    const demo = createDemo([id]);
+    const widget = await setup({ id, demoProvider: demo.provider });
+    assert.ok(widget, `${id}: add OpenFeature instrumentation to setup`);
+    assert.equal(OpenFeature.getProvider(id), demo.provider, `${id}: register the provider under your widget domain`);
+    assert.equal(readCard(widget.evaluate()), null, id);
+    widgets.push({ id, demo, ...widget });
   }
 
-  for (const participant of participants) {
+  for (const { id, demo, client, evaluate } of widgets) {
     const events = new EventTarget();
     const changed = () => events.dispatchEvent(new Event('changed'));
     client.addHandler(ProviderEvents.ConfigurationChanged, changed);
     try {
       const update = once(events, 'changed', { signal: AbortSignal.timeout(1000) });
-      await demo.update(participant.id, { visible: true, color: 2, seconds: 1.5, badge: 'Flag Wrangler' });
+      await demo.update(id, { visible: true, color: 2, seconds: 1.5, badge: 'Flag Wrangler' });
       await update;
-      assert.deepEqual(readCard(participant.evaluate(client)), { color: 2, seconds: 1.5, badge: 'Flag Wrangler' });
-      for (const other of participants.filter(({ id }) => id !== participant.id)) {
-        assert.equal(readCard(other.evaluate(client)), null, other.id);
+      assert.deepEqual(readCard(evaluate()), { color: 2, seconds: 1.5, badge: 'Flag Wrangler' });
+      for (const other of widgets.filter((widget) => widget.id !== id)) {
+        assert.equal(readCard(other.evaluate()), null, other.id);
       }
-      await demo.update(participant.id, defaultFlags);
-      assert.equal(readCard(participant.evaluate(client)), null);
+      await demo.update(id, defaultFlags);
+      assert.equal(readCard(evaluate()), null);
     } finally {
       client.removeHandler(ProviderEvents.ConfigurationChanged, changed);
     }
   }
+});
+
+test('copying the starter alone does not register a widget, even when its flag is on', async () => {
+  const { setup } = await import('../participants/example.js');
+  const demo = createDemo(['starter']);
+  await demo.update('starter', { visible: true });
+  assert.equal(await setup({ id: 'starter', demoProvider: demo.provider }), null);
+  assert.notEqual(OpenFeature.getProvider('starter'), demo.provider);
 });
 
 test('a failed reveal stays hidden and unsupported styles fall back safely', () => {

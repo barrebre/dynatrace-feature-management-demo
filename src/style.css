@@ -46,10 +46,11 @@ h1 { margin: 0; font-size: clamp(3rem, 9vw, 7rem); line-height: 1; letter-spacin
 .card p { margin: 0.4rem 0 0; color: #e5dafb; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .animated { animation: float var(--cycle) ease-in-out infinite; }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-0.4rem); }
+  .card h2.animated { animation: name-pop var(--cycle) ease-in-out infinite; }
+  @keyframes name-pop {
+    0%, 100% { transform: translateY(0) scale(1); text-shadow: none; }
+    35% { transform: translateY(-0.7rem) scale(1.1); text-shadow: 0 0 0.65em var(--accent); }
+    65% { transform: translateY(0) scale(0.98); text-shadow: none; }
   }
 }
 
