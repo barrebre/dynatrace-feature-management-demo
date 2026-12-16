@@ -30,7 +30,8 @@ export class DynatraceProvider {
   runsOn = 'client';
   events = new OpenFeatureEventEmitter();
 
-  constructor() {
+  constructor(sdkKey, options) {
+    this.options = options;
     providers.add(this);
   }
 

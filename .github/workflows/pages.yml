@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
         env:
           DT_WEB_SDK_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DT_WEB_SDK_KEY || '' }}
+          DT_FM_API_ORIGIN: ${{ vars.DT_FM_API_ORIGIN }}
+          DT_FM_METRICS_ORIGIN: ${{ vars.DT_FM_METRICS_ORIGIN }}
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

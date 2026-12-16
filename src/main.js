@@ -27,7 +27,7 @@ async function startWidget(path, demo) {
   const file = path.split('/').at(-1);
   try {
     const { name, flagPrefix, connect, readFlags } = await entries[path]();
-    const client = await connect(__DT_WEB_SDK_KEY__ || 'dt01.web_demo');
+    const client = await connect(__DT_WEB_SDK_KEY__ || 'dt01.web_demo', { ...__DT_PROVIDER_OPTIONS__ });
     if (OpenFeature.getProviderMetadata(flagPrefix).name === NOOP_PROVIDER.metadata.name) {
       console.warn(`[${file}] Not connected to Dynatrace yet. Add the two lines from steps 1 and 4; see participants/kodai.js.`);
       return;

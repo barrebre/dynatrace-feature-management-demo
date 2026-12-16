@@ -53,6 +53,11 @@ site never use demo data. With no Web SDK key they show only the stage.
 3. To run the real provider locally, copy `.env.example` to `.env.local`,
    fill in `DT_WEB_SDK_KEY`, and run `npm run dev`.
    Do not put participant emails or other personal data in flags or targeting.
+   If your environment isn't standard Dynatrace SaaS (for example a
+   `sprint.apps.dynatracelabs.com` tenant), also set `DT_FM_API_ORIGIN` and
+   `DT_FM_METRICS_ORIGIN`; see `.env.example`. Without them, the provider calls
+   the production endpoints, which answer `Configuration not found` for keys they
+   don't know.
 
 ## Deploy the wall
 
@@ -63,8 +68,9 @@ site never use demo data. With no Web SDK key they show only the stage.
 2. To enable the live provider, add a repository Actions **variable** named
    `DT_WEB_SDK_KEY` under **Settings → Secrets and variables → Actions →
    Variables**. Set it to the workshop Web SDK key. Deploy without it if you
-   only want the demo. After updating the variable, run **Flag Parade** on
-   `main` or merge a new change; the variable is read at build time.
+   only want the demo. For a non-SaaS environment, also add `DT_FM_API_ORIGIN`
+   and `DT_FM_METRICS_ORIGIN` variables. After updating a variable, run **Flag Parade** on
+   `main` or merge a new change; variables are read at build time.
 3. Require a PR, facilitator approval, and the `build` status check on `main`
    where repo rules allow. Review that participant PRs change only their
    assigned module. PRs run checks and build without the workshop key; only a

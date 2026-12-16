@@ -11,9 +11,9 @@ export const name = 'Your name';
 // Step 3: The start of your flag keys in Dynatrace (for example, kodai for kodai-visible).
 export const flagPrefix = 'your-prefix';
 
-export async function connect(sdkKey) {
+export async function connect(sdkKey, options) {
   // Step 4: Connect to Dynatrace. Paste this line below:
-  //   await OpenFeature.setProviderAndWait(flagPrefix, new DynatraceProvider(sdkKey, { pollInterval: 5000 }));
+  //   await OpenFeature.setProviderAndWait(flagPrefix, new DynatraceProvider(sdkKey, options));
 
   return OpenFeature.getClient(flagPrefix);
 }
