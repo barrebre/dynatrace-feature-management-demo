@@ -11,18 +11,19 @@ Use Node.js 24 LTS:
 
 ```sh
 npm ci
-npm run dev
+npm run demo
 ```
 
-Open [localhost:5173/?demo](http://localhost:5173/?demo). The wall starts empty.
-Check **Show name** for Kodai, then try a color, animation duration, and badge.
-The name bounces and glows while the card stays still; the effect is disabled
-when reduced motion is enabled. Demo mode gives each completed widget its
-own in-memory OpenFeature provider. Demo settings belong to the current tab
-and reset on reload. The same `?demo` URL option works on the deployed site.
+Open [localhost:5173](http://localhost:5173). The wall starts empty. Check
+**Show name** for Kodai, then try a color, animation duration, and badge. The
+name bounces and glows while the card stays still; the effect is disabled when
+reduced motion is enabled. Demo settings belong to the current tab and reset
+on reload.
 
-The normal URL never falls back to demo data. With no Web SDK key it shows
-only the stage, and with a key it evaluates real Dynatrace flags.
+`npm run demo` runs the participant files unchanged, swapping the Dynatrace
+provider for a local stand-in. Only connected widgets get demo controls, so it
+also shows whether a copied starter is wired up. `npm run dev` and the deployed
+site never use demo data. With no Web SDK key they show only the stage.
 
 ## Set up the live workshop
 
@@ -30,24 +31,27 @@ only the stage, and with a key it evaluates real Dynatrace flags.
    in Dynatrace. In **Release Stages & Keys**, copy the **Web SDK key** for that
    stage. It's a [public client identifier][keys], not a secret. Never use a
    Server SDK key or API token here.
-2. Create one feature per participant in the workshop project. Give each
-   person edit access to their own feature. Create these keys for `kodai`
-   and each attendee's assigned alias:
+2. Create **one feature per participant** (for example, feature name `Kodai`,
+   key `kodai`, type **Configuration**), and give each person edit access to
+   their own feature. Set the initial flag key to `<prefix>-visible`, type
+   Boolean, then add the other three flags to the **same feature**. That's
+   four flags per participant, not four features:
 
-   | Key | Dynatrace type | Values |
+   | Flag key | Type | Values |
    | --- | --- | --- |
-   | `<alias>-visible` | Boolean | `false` hides; `true` reveals |
-   | `<alias>-color` | Number | `0` mint, `1` sky, `2` orchid, `3` gold, `4` coral |
-   | `<alias>-animation-seconds` | Number | `0` off; `0.5` to `10` seconds per name bounce-and-glow cycle |
-   | `<alias>-badge` | String | `""` for none, or up to 40 displayed characters |
+   | `<prefix>-visible` | Boolean | `false` hides; `true` reveals |
+   | `<prefix>-color` | Number | `0` mint, `1` sky, `2` orchid, `3` gold, `4` coral |
+   | `<prefix>-animation-seconds` | Number | `0` off; `0.5` to `10` seconds per name bounce-and-glow cycle |
+   | `<prefix>-badge` | String | `""` for none, or up to 40 displayed characters |
 
-   Assign the desired feature variant as the workshop stage's default, or
-   target the shared projector using `targetingKey = flag-parade-wall`. The
-   four values are part of a feature variant; for a quick demo, create
-   **Classic**, **Spotlight**, and **Hidden** variants. Personal overrides
-   aren't how the shared wall is targeted.
+   Values come from the feature's **variants**: each variant sets all four
+   flags at once. Create a few, such as **Classic**, **Spotlight**, and
+   **Hidden**, and serve one as the workshop stage's default. Participants
+   switch variants or edit a variant's values to change their card.
+   `flag-parade-wall` isn't a feature; it's the `targetingKey` the projector
+   sends, which you can use in targeting rules.
 3. To run the real provider locally, copy `.env.example` to `.env.local`,
-   fill in `DT_WEB_SDK_KEY`, restart Vite, and open the URL **without** `?demo`.
+   fill in `DT_WEB_SDK_KEY`, and run `npm run dev`.
    Do not put participant emails or other personal data in flags or targeting.
 
 ## Deploy the wall
@@ -55,7 +59,7 @@ only the stage, and with a key it evaluates real Dynatrace flags.
 1. In GitHub **Settings → Pages → Build and deployment**, select **GitHub
    Actions**. Check [Pages availability and visibility][pages] for your repo
    and plan. Treat the deployed wall and its flag values as public unless
-   access control has been verified; use display names or workshop aliases.
+   access control has been verified; use display names or workshop prefixes.
 2. To enable the live provider, add a repository Actions **variable** named
    `DT_WEB_SDK_KEY` under **Settings → Secrets and variables → Actions →
    Variables**. Set it to the workshop Web SDK key. Deploy without it if you
@@ -72,23 +76,18 @@ only the stage, and with a key it evaluates real Dynatrace flags.
 Use `kodai.js` to rehearse live flag changes, then set `kodai-visible` to
 `false` before the workshop so the wall starts blank.
 
-1. Create a branch. Copy `participants/example.js` to
-   `participants/<alias>.js` and set your display name. The original
-   `example.js` is never loaded. Copying it without adding instrumentation
-   won't reveal your name.
-2. Add the OpenFeature and Dynatrace imports from `kodai.js`. In `setup`,
-   construct the Dynatrace Web provider from `webSdkKey` (use `demoProvider`
-   when supplied). Register it with `OpenFeature.setProviderAndWait` and get
-   a client with `OpenFeature.getClient`, both scoped to the supplied `id`.
-   Return that client and an `evaluate` function with your four typed flag
-   reads. Replace every `kodai-` flag prefix with your alias. The wall discovers
-   your file automatically; you don't need to edit shared code or paste any keys.
-3. Run `npm test`, push your branch, and open a PR. For a merge-driven reveal,
-   turn on `<alias>-visible` before merging. Your name remains off-screen until
+1. Create a branch and copy `participants/example.js` to
+   `participants/<prefix>.js`. The original `example.js` is never loaded.
+2. Follow the four numbered comments in the file: paste the Dynatrace import
+   line, set your name and flag prefix, and paste the line that connects to
+   Dynatrace. That's two added lines and two edited values; the flag reads are
+   already written. Compare with `kodai.js` if you get stuck. The wall finds
+   your file automatically, and the SDK key is supplied for you.
+3. Run `npm test` (or `npm run demo` to try it), push your branch, and open a
+   PR. For a merge-driven reveal, turn on `<prefix>-visible` before merging. Your name remains off-screen until
    the module ships and successfully evaluates that flag.
-4. Once your card appears, change a style flag in Dynatrace. The wall subscribes
-   to configuration changes and polls every five seconds as a fallback; no
-   new deployment is needed. Then toggle visibility off and back on and show
+4. Once your card appears, change a style flag in Dynatrace. The wall polls
+   every five seconds, so no new deployment is needed. Then toggle visibility off and back on and show
    the evaluation activity in Dynatrace.
 
 Keep developer tools handy for rehearsal. A missing key, failed reveal

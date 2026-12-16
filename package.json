@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --import ./test/demo-hooks.js --test test/workshop.test.js"
   },
   "engines": {
     "node": "^22.12.0 || >=24"

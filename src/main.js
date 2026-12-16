@@ -1,21 +1,21 @@
-import { ProviderEvents } from '@openfeature/web-sdk';
+import { NOOP_PROVIDER, OpenFeature, ProviderEvents } from '@openfeature/web-sdk';
 import { palette, readCard } from './cards.js';
-import { createDemo } from './demo.js';
 import { watchBuild } from './build-refresh.js';
 import './style.css';
 
 const wall = document.querySelector('#wall');
 const entries = import.meta.glob(['../participants/*.js', '!../participants/example.js']);
-const demoMode = new URLSearchParams(location.search).has('demo');
 const cards = new Map();
 
 async function start() {
-  if (!demoMode && !__DT_WEB_SDK_KEY__) {
-    console.warn('Flag Parade: no DT_WEB_SDK_KEY configured. Use ?demo to try the local flags.');
+  if (!__DEMO__ && !__DT_WEB_SDK_KEY__) {
+    console.warn('Flag Parade: no DT_WEB_SDK_KEY configured. Run `npm run demo` to try it locally.');
     return;
   }
 
-  const panels = await Promise.all(Object.keys(entries).sort().map(startWidget));
+  await OpenFeature.setContext({ targetingKey: 'flag-parade-wall' });
+  const demo = __DEMO__ ? await import('./demo-provider.js') : null;
+  const panels = await Promise.all(Object.keys(entries).sort().map((path) => startWidget(path, demo)));
   const controls = panels.filter(Boolean);
   if (controls.length) {
     document.querySelector('#demo-controls').append(...controls);
@@ -23,37 +23,35 @@ async function start() {
   }
 }
 
-async function startWidget(path) {
-  const id = path.split('/').at(-1).slice(0, -3);
+async function startWidget(path, demo) {
+  const file = path.split('/').at(-1);
   try {
-    const { name, setup } = await entries[path]();
-    const demo = demoMode ? createDemo([id]) : null;
-    const widget = await setup({ id, webSdkKey: __DT_WEB_SDK_KEY__, demoProvider: demo?.provider });
-    if (!widget) {
-      console.warn(`[${id}] Widget has not been instrumented. See participants/kodai.js for a reference.`);
+    const { name, flagPrefix, connect, readFlags } = await entries[path]();
+    const client = await connect(__DT_WEB_SDK_KEY__ || 'dt01.web_demo');
+    if (OpenFeature.getProviderMetadata(flagPrefix).name === NOOP_PROVIDER.metadata.name) {
+      console.warn(`[${file}] Not connected to Dynatrace yet. Add the two lines from steps 1 and 4; see participants/kodai.js.`);
       return;
     }
-    const { client, evaluate } = widget;
 
     function refresh() {
       try {
-        const flags = evaluate(client);
-        if (flags.reveal.errorCode) {
-          console.warn(`[${id}] Reveal evaluation failed: ${flags.reveal.errorCode}`, flags.reveal.errorMessage);
+        const flags = readFlags(client);
+        if (flags.visible.errorCode) {
+          console.warn(`[${file}] ${flagPrefix}-visible: ${flags.visible.errorCode}`, flags.visible.errorMessage);
         }
-        render(id, name, readCard(flags));
+        render(flagPrefix, name, readCard(flags));
       } catch (error) {
-        console.error(`Could not evaluate flags for ${id}:`, error);
-        render(id, name, null);
+        console.error(`[${file}] Could not read flags:`, error);
+        render(flagPrefix, name, null);
       }
     }
 
     client.addHandler(ProviderEvents.ConfigurationChanged, refresh);
-    client.addHandler(ProviderEvents.Error, (details) => console.warn(`[${id}] OpenFeature provider error:`, details));
+    client.addHandler(ProviderEvents.Error, (details) => console.warn(`[${file}] OpenFeature provider error:`, details));
     refresh();
-    if (demo) return demoPanel({ id, name }, demo);
+    if (demo) return demoPanel(flagPrefix, name, demo.demoFlags);
   } catch (error) {
-    console.error(`Could not start widget ${id}:`, error);
+    console.error(`[${file}] Could not start widget:`, error);
   }
 }
 
@@ -86,19 +84,17 @@ function render(id, name, style) {
   if (card.badge.textContent !== style.badge) card.badge.textContent = style.badge;
 }
 
-function demoPanel({ id, name }, demo) {
+function demoPanel(prefix, name, demoFlags) {
   const panel = document.createElement('fieldset');
   const legend = document.createElement('legend');
   legend.textContent = name;
   panel.append(legend);
 
-  function control(title, input, key, value) {
+  function control(title, input, flag, value) {
     const label = document.createElement('label');
     label.append(input, title);
     panel.append(label);
-    input.addEventListener('change', () => {
-      demo.update(id, { [key]: value(input) }).catch((error) => console.error('Demo flag update failed:', error));
-    });
+    input.addEventListener('change', () => demoFlags.set(`${prefix}-${flag}`, value(input)));
   }
 
   function select(options) {
@@ -111,7 +107,7 @@ function demoPanel({ id, name }, demo) {
   show.type = 'checkbox';
   control('Show name', show, 'visible', (input) => input.checked);
   control('Color', select(palette.map(({ name }, index) => [index, name])), 'color', (input) => Number(input.value));
-  control('Animation', select([[0, 'Off'], [1.5, '1.5 seconds'], [3.5, '3.5 seconds']]), 'seconds', (input) => Number(input.value));
+  control('Animation', select([[0, 'Off'], [1.5, '1.5 seconds'], [3.5, '3.5 seconds']]), 'animation-seconds', (input) => Number(input.value));
   const badge = document.createElement('input');
   badge.type = 'text';
   badge.maxLength = 40;

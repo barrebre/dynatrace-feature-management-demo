@@ -6,8 +6,8 @@ export const palette = [
   { name: 'Coral', value: '#ffacac' },
 ];
 
-export function readCard({ reveal, color, seconds, badge }) {
-  if (reveal.errorCode || reveal.value !== true) return null;
+export function readCard({ visible, color, animationSeconds: seconds, badge }) {
+  if (visible.errorCode || visible.value !== true) return null;
 
   return {
     color: Number.isInteger(color) && color >= 0 && color < palette.length ? color : 0,
