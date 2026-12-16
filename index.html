@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111128">
+    <title>Flag Parade</title>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="masthead">
+        <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M15 55V10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+          <path d="M17 13h35l-8 11 8 11H17z" fill="currentColor"/>
+          <path d="m29 23 4 4 8-8" fill="none" stroke="#111128" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="eyebrow">Dynatrace Feature Management Workshop</p>
+        <h1>Flag Parade</h1>
+      </header>
+      <section id="wall" class="wall" aria-label="Participant wall" aria-live="polite"></section>
+      <section id="demo" class="demo" aria-labelledby="demo-title" hidden>
+        <h2 id="demo-title">Demo controls</h2>
+        <p>These changes are local to this tab and are not sent to Dynatrace.</p>
+        <div id="demo-controls" class="demo-controls"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
